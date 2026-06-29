@@ -1,0 +1,1634 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Daily Time Box Planner</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-cream: #faf9f7;
+            --bg-main: #f5f3f0;
+            --border-light: #8a8580;
+            --border-medium: #6a6560;
+            --text-dark: #2c2c2c;
+            --text-gray: #888;
+            --accent-rose: #d4a5a5;
+            --accent-mint: #a5d4c3;
+            --accent-lavender: #c5a5d4;
+            --accent-peach: #d4c3a5;
+            --accent-sky: #a5c3d4;
+            --accent-coral: #d4a5b8;
+            --accent-lemon: #d4d4a5;
+            --accent-sage: #b8d4a5;
+            --accent-ocean: #a5b8d4;
+            --accent-plum: #b8a5d4;
+            /* 그라데이션 끝 색상 (더 진한 버전) */
+            --accent-rose-dark: #b08080;
+            --accent-mint-dark: #80b0a0;
+            --accent-lavender-dark: #a080b0;
+            --accent-peach-dark: #b0a080;
+            --accent-sky-dark: #80a0b0;
+            --accent-coral-dark: #b08090;
+            --accent-lemon-dark: #b0b080;
+            --accent-sage-dark: #90b080;
+            --accent-ocean-dark: #8090b0;
+            --accent-plum-dark: #9080b0;
+            --filled-bg: #f0ebe5;
+            --checkbox-checked: #7eb89e;
+            --header-bg: #b8b0a8;
+            --font-size-base: 16px;
+            --font-size-slot: 14px;
+            --slot-height: 42px;
+        }
+
+        .theme-default { --bg-cream: #faf9f7; --bg-main: #f5f3f0; --border-light: #d0ccc6; --border-medium: #b8b4ae; --text-dark: #2c2c2c; --text-gray: #888; --filled-bg: #f0ebe5; --header-bg: #b8b0a8; }
+        .theme-rose { --bg-cream: #fdf8f8; --bg-main: #f9f0f0; --border-light: #e0c8c8; --border-medium: #d4b0b0; --text-dark: #3c2c2c; --text-gray: #9a7a7a; --filled-bg: #f5e8e8; --header-bg: #c9a8a8; }
+        .theme-mint { --bg-cream: #f6fbf9; --bg-main: #eef7f4; --border-light: #c0d8ce; --border-medium: #a8c8bb; --text-dark: #2c3c36; --text-gray: #7a9a8a; --filled-bg: #e5f2ec; --header-bg: #9bc4b0; }
+        .theme-night { --bg-cream: #1e2228; --bg-main: #161a1f; --border-light: #3a4048; --border-medium: #4a5058; --text-dark: #e8e8e8; --text-gray: #9a9a9a; --filled-bg: #2a3038; --header-bg: #2a3038; }
+
+        .theme-night .time-slot.filled .time-slot-input { color: #1e2228; }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: linear-gradient(135deg, var(--bg-main) 0%, #e8e4df 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: var(--text-dark);
+            font-size: var(--font-size-base);
+            transition: all 0.3s ease;
+        }
+
+        .planner-container {
+            max-width: 1100px;
+            margin: 0 auto;
+            background: var(--bg-cream);
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+
+        .header {
+            background: var(--header-bg);
+            color: white;
+            padding: 16px 20px;
+            font-size: 14px;
+            font-weight: 500;
+            letter-spacing: 2px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .header-left { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+
+        .theme-selector { display: flex; gap: 4px; }
+        .theme-btn {
+            width: 20px; height: 20px; border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.3);
+            cursor: pointer; transition: all 0.2s;
+        }
+        .theme-btn:hover { transform: scale(1.15); }
+        .theme-btn.active { border-color: white; box-shadow: 0 0 0 2px rgba(255,255,255,0.3); }
+        .theme-btn.default { background: linear-gradient(135deg, #f5f3f0, #e8e4df); }
+        .theme-btn.rose { background: linear-gradient(135deg, #f9f0f0, #f0e4e4); }
+        .theme-btn.mint { background: linear-gradient(135deg, #eef7f4, #e0efe9); }
+        .theme-btn.night { background: linear-gradient(135deg, #2a3038, #161a1f); }
+
+        .font-controls { display: flex; align-items: center; gap: 8px; }
+        .font-controls span { font-size: 11px; }
+        .font-btn {
+            width: 28px; height: 28px;
+            border: 1px solid rgba(255,255,255,0.4);
+            background: rgba(255,255,255,0.1);
+            color: white; border-radius: 6px;
+            cursor: pointer; font-size: 16px; font-weight: 600;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .font-btn:hover { background: rgba(255,255,255,0.25); }
+
+        .main-content { display: grid; grid-template-columns: 280px 1fr; }
+
+        .left-column { padding: 24px; border-right: 2px solid var(--border-medium); }
+
+        .section-title {
+            font-size: 12px; font-weight: 600; letter-spacing: 1.5px;
+            text-transform: uppercase; margin-bottom: 16px;
+            padding-bottom: 10px; border-bottom: 2px solid var(--border-medium);
+        }
+
+        .todo-list { margin-bottom: 28px; }
+
+        .todo-item {
+            display: flex; align-items: center; gap: 12px;
+            padding: 12px 14px; border-bottom: 1px solid var(--border-light);
+        }
+        .todo-item:last-child { border-bottom: none; }
+        .todo-item.filled { background: var(--filled-bg); }
+
+        .todo-checkbox {
+            width: 24px; height: 24px;
+            border: 2px solid var(--border-medium);
+            border-radius: 5px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+        .todo-checkbox:hover { border-color: var(--checkbox-checked); }
+        .todo-checkbox.checked { background: var(--checkbox-checked); border-color: var(--checkbox-checked); }
+        .todo-checkbox.checked::after { content: '✓'; color: white; font-size: 14px; font-weight: bold; }
+
+        .todo-input {
+            flex: 1; border: none; background: transparent;
+            font-size: var(--font-size-base); font-family: inherit;
+            color: var(--text-dark); outline: none; padding: 4px 0;
+        }
+        .todo-input::placeholder { color: var(--text-gray); opacity: 0.6; }
+
+        .brain-dump { margin-top: 20px; }
+
+        .brain-dump-box {
+            width: 100%; min-height: 100px;
+            border: 2px solid var(--border-medium);
+            border-radius: 8px; padding: 14px;
+            font-size: var(--font-size-base); font-family: inherit;
+            resize: vertical; outline: none;
+            background: transparent; color: var(--text-dark);
+        }
+        .brain-dump-box:focus { border-color: var(--accent-rose); }
+        .brain-dump-box.filled { background: var(--filled-bg); }
+
+        /* 일론 미니 타임플랜 - 항상 표시 */
+        .elon-mini-plan {
+            margin-top: 20px;
+            border: 2px solid var(--border-medium);
+            border-radius: 8px;
+            overflow: hidden;
+            opacity: 1;
+            max-height: 1000px;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .elon-mini-header {
+            background: linear-gradient(135deg, #e07070, #c06060);
+            color: white;
+            padding: 8px 12px;
+            font-size: 10px;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+        }
+        .elon-mini-grid {
+            /* 스크롤 없이 전체 표시 */
+        }
+        .elon-mini-row {
+            display: flex;
+            min-height: 16px;
+            border-bottom: 1px solid var(--border-light);
+        }
+        .elon-mini-row:last-child { border-bottom: none; }
+        .elon-mini-hour {
+            width: 22px;
+            font-size: 8px;
+            font-weight: 600;
+            color: var(--text-gray);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--filled-bg);
+            border-right: 1px solid var(--border-medium);
+        }
+        .elon-mini-slots {
+            flex: 1;
+            display: flex;
+        }
+        .elon-mini-slot {
+            flex: 1;
+            min-height: 16px;
+            font-size: 7px;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-shadow: 0 1px 1px rgba(0,0,0,0.2);
+            border-right: 1px solid rgba(255,255,255,0.15);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            padding: 0 1px;
+        }
+        .elon-mini-slot:last-child { border-right: none; }
+        .elon-mini-slot.merged { border-right: none; }
+        .elon-mini-footer {
+            background: var(--filled-bg);
+            padding: 6px 8px;
+            font-size: 9px;
+            color: var(--text-gray);
+            text-align: center;
+            border-top: 1px solid var(--border-light);
+        }
+
+        .right-column { padding: 24px; }
+
+        .date-section {
+            display: flex; gap: 20px; margin-bottom: 20px;
+            align-items: center; flex-wrap: wrap;
+        }
+
+        .date-inputs { display: flex; align-items: center; gap: 8px; }
+        .date-label { font-size: 13px; font-weight: 600; letter-spacing: 1px; }
+        .date-input {
+            width: 75px; padding: 10px 12px;
+            border: 2px solid var(--border-medium);
+            border-radius: 6px; font-size: var(--font-size-base);
+            font-family: inherit; text-align: center;
+            outline: none; background: transparent; color: var(--text-dark);
+        }
+        .date-input.filled { background: var(--filled-bg); }
+        .date-input:focus { border-color: var(--accent-rose); }
+        .date-input.month { width: 65px; }
+        .date-input.day { width: 60px; }
+
+        .week-days { display: flex; gap: 4px; margin-left: auto; }
+        .week-day {
+            width: 36px; height: 36px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 12px; font-weight: 500; color: var(--text-gray);
+            cursor: pointer; border-radius: 50%; border: 2px solid transparent;
+        }
+        .week-day:hover { background: var(--filled-bg); }
+        .week-day.active { background: var(--accent-rose); color: white; }
+        .week-day.sunday { color: var(--accent-rose); }
+
+        .time-plan { margin-top: 12px; }
+
+        .time-plan-header {
+            display: flex; justify-content: space-between;
+            align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;
+        }
+        .time-header-label { font-size: 12px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; }
+
+        .merge-controls {
+            display: flex; align-items: center; gap: 8px;
+            background: var(--filled-bg); padding: 8px 14px;
+            border-radius: 20px; border: 1px solid var(--border-light);
+        }
+        .merge-controls span { font-size: 11px; color: var(--text-gray); }
+        .merge-btn {
+            padding: 6px 12px; border: 1px solid var(--border-light);
+            background: var(--bg-cream); border-radius: 6px;
+            font-size: 11px; cursor: pointer; font-family: inherit; color: var(--text-dark);
+        }
+        .merge-btn:hover { background: var(--filled-bg); }
+        .merge-btn.active { background: var(--accent-rose); color: white; border-color: var(--accent-rose); }
+        .drag-hint { font-size: 10px; color: var(--accent-rose); font-weight: 500; }
+
+        .time-header {
+            display: grid; grid-template-columns: 42px 1fr;
+            gap: 0; margin-bottom: 6px;
+        }
+        .minute-markers {
+            display: flex; font-size: 10px; color: var(--text-gray);
+            padding: 0 2px; position: relative;
+        }
+        .minute-markers .marker-30 { position: absolute; left: 50%; transform: translateX(-50%); }
+        .minute-markers .marker-00 { margin-left: auto; }
+
+        .time-grid {
+            display: flex; flex-direction: column;
+            border: 2px solid var(--border-medium);
+            border-radius: 8px; overflow: hidden;
+            position: relative;
+        }
+
+        .time-row {
+            display: grid; grid-template-columns: 42px 1fr;
+            min-height: var(--slot-height);
+            border-bottom: 1px solid var(--border-light);
+            position: relative;
+        }
+        .time-row:last-child { border-bottom: none; }
+        
+        /* 병합된 행의 가로선 제거 */
+        .time-row.merged-row {
+            border-bottom: none !important;
+        }
+        
+        /* 병합된 슬롯 - 여러 행에 걸쳐 확장 */
+        .time-slot.merged.multi-row {
+            position: absolute;
+            left: 42px;
+            right: 0;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .hour-label {
+            font-size: 13px; font-weight: 600; color: var(--text-gray);
+            display: flex; align-items: center; justify-content: center;
+            border-right: 2px solid var(--border-medium);
+            background: var(--filled-bg);
+        }
+
+        .time-slots { display: flex; height: 100%; }
+
+        .time-slot {
+            flex: 1; border-right: 1px solid var(--border-light);
+            cursor: text; position: relative;
+            min-height: var(--slot-height);
+            display: flex; align-items: center; justify-content: center;
+            transition: all 0.15s ease;
+        }
+        .time-slot:last-child { border-right: none; }
+        .time-slot:hover:not(.filled):not(.selecting) { background: rgba(212, 165, 165, 0.15); }
+
+        .time-slot.filled { background: var(--accent-mint); }
+        .time-slot.filled.color-1 { background: var(--accent-mint); }
+        .time-slot.filled.color-2 { background: var(--accent-lavender); }
+        .time-slot.filled.color-3 { background: var(--accent-peach); }
+        .time-slot.filled.color-4 { background: var(--accent-sky); }
+        .time-slot.filled.color-5 { background: var(--accent-rose); }
+        .time-slot.filled.color-6 { background: var(--accent-coral); }
+        .time-slot.filled.color-7 { background: var(--accent-lemon); }
+        .time-slot.filled.color-8 { background: var(--accent-sage); }
+        .time-slot.filled.color-9 { background: var(--accent-ocean); }
+        .time-slot.filled.color-10 { background: var(--accent-plum); }
+
+        .time-slot.selecting {
+            background: rgba(212, 165, 165, 0.45) !important;
+            outline: 2px solid var(--accent-rose);
+            outline-offset: -2px;
+        }
+
+        .time-slot.merged { border-right-color: transparent; }
+        .time-slot.merged .time-slot-input { border: none; }
+        .time-slot.merge-end { border-right: 1px solid var(--border-light); }
+        .time-slot.hidden { display: none; }
+        
+        /* 병합된 전체 블록 스타일 - 구분선 완전 제거 */
+        .time-slot.merged.filled {
+            border-right: none !important;
+        }
+
+        .time-slot-input {
+            width: 100%; height: 100%;
+            border: none; background: transparent;
+            font-size: var(--font-size-slot);
+            font-family: inherit; text-align: center;
+            outline: none; padding: 4px 6px;
+            color: var(--text-dark); cursor: text;
+        }
+        .time-slot.filled .time-slot-input {
+            color: white; font-weight: 500;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.15);
+        }
+
+        .time-slot .drag-overlay {
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            cursor: grab; z-index: 2;
+        }
+        .time-slot .drag-overlay:hover { background: rgba(212, 165, 165, 0.1); }
+        .time-slot .drag-overlay:active { cursor: grabbing; }
+        .time-slot.filled .drag-overlay,
+        .time-slot.merged .drag-overlay { display: none; }
+
+        .instructions {
+            margin-top: 14px; padding: 12px 14px;
+            background: linear-gradient(135deg, rgba(165, 195, 212, 0.15), rgba(197, 165, 212, 0.15));
+            border-radius: 8px; font-size: 12px;
+            color: var(--text-gray); line-height: 1.7;
+            border: 1px solid var(--border-light);
+        }
+        .instructions strong { color: var(--text-dark); }
+
+        .color-legend {
+            margin-top: 16px; padding: 12px;
+            background: var(--filled-bg); border-radius: 8px;
+            border: 1px solid var(--border-light);
+        }
+        .legend-title { font-size: 10px; font-weight: 600; letter-spacing: 1px; margin-bottom: 8px; color: var(--text-gray); }
+        .legend-items { display: flex; flex-wrap: wrap; gap: 8px; }
+        .legend-item { display: flex; align-items: center; gap: 4px; font-size: 10px; }
+        .legend-color { width: 12px; height: 12px; border-radius: 3px; }
+
+        .floating-actions {
+            position: fixed; bottom: 24px; right: 24px;
+            display: flex; gap: 10px; z-index: 100;
+        }
+
+        .action-btn {
+            padding: 14px 24px; border: none; border-radius: 25px;
+            font-size: 13px; font-weight: 500; cursor: pointer;
+            font-family: inherit; box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+            transition: all 0.2s;
+        }
+        .action-btn.example {
+            background: linear-gradient(135deg, var(--accent-sky), #8ab0c0);
+            color: white;
+        }
+        .action-btn.example:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(165, 195, 212, 0.4); }
+        .action-btn.example.active { background: linear-gradient(135deg, #e07070, #c06060); }
+        .action-btn.clear { background: var(--bg-cream); color: var(--text-dark); border: 1px solid var(--border-light); }
+        .action-btn.clear:hover { transform: translateY(-2px); }
+        .action-btn.save { background: linear-gradient(135deg, var(--accent-rose), #c99b9b); color: white; }
+        .action-btn.save:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(212, 165, 165, 0.4); }
+
+        .toast {
+            position: fixed; bottom: 90px; right: 24px;
+            background: var(--text-dark); color: white;
+            padding: 12px 20px; border-radius: 8px;
+            font-size: 13px; opacity: 0; transform: translateY(20px);
+            transition: all 0.3s ease; pointer-events: none; z-index: 1001;
+        }
+        .toast.show { opacity: 1; transform: translateY(0); }
+
+        .context-menu {
+            position: fixed; background: var(--bg-cream);
+            border-radius: 10px; box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            padding: 6px 0; z-index: 1000; display: none;
+            min-width: 160px; border: 1px solid var(--border-light);
+        }
+        .context-menu.show { display: block; }
+        .context-menu-item {
+            padding: 10px 16px; font-size: 13px; cursor: pointer;
+            display: flex; align-items: center; gap: 10px; color: var(--text-dark);
+        }
+        .context-menu-item:hover { background: var(--filled-bg); }
+        .context-menu-divider { height: 1px; background: var(--border-light); margin: 4px 0; }
+        .color-options { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 16px; max-width: 160px; }
+        .color-option {
+            width: 20px; height: 20px; border-radius: 50%;
+            cursor: pointer; border: 2px solid transparent;
+        }
+        .color-option:hover { transform: scale(1.15); }
+
+        @media (max-width: 900px) {
+            .main-content { grid-template-columns: 1fr; }
+            .left-column { border-right: none; border-bottom: 2px solid var(--border-medium); }
+            .floating-actions { bottom: 16px; right: 16px; left: 16px; justify-content: center; }
+            .action-btn { flex: 1; max-width: 110px; padding: 12px 14px; font-size: 11px; }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .planner-container { animation: fadeIn 0.5s ease-out; }
+
+        @keyframes slotFadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* 현재 시간 표시선 */
+        .current-time-line {
+            position: absolute;
+            left: 42px;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #ff4444 0%, #ff6666 50%, #ff4444 100%);
+            z-index: 100;
+            pointer-events: none;
+            box-shadow: 0 0 8px rgba(255, 68, 68, 0.6);
+        }
+        .current-time-line::before {
+            content: '';
+            position: absolute;
+            left: -8px;
+            top: -4px;
+            width: 10px;
+            height: 10px;
+            background: #ff4444;
+            border-radius: 50%;
+            box-shadow: 0 0 6px rgba(255, 68, 68, 0.8);
+        }
+        .current-time-label {
+            position: absolute;
+            left: -40px;
+            top: -8px;
+            font-size: 10px;
+            font-weight: 600;
+            color: #ff4444;
+            background: white;
+            padding: 2px 4px;
+            border-radius: 3px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+
+        /* 알림 배지 */
+        .notification-badge {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #ff6b6b, #ee5a5a);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 500;
+            box-shadow: 0 4px 20px rgba(255, 107, 107, 0.4);
+            z-index: 1000;
+            opacity: 0;
+            transform: translateY(-20px);
+            transition: all 0.3s ease;
+        }
+        .notification-badge.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body class="theme-default">
+    <div class="planner-container">
+        <div class="header">
+            <div class="header-left">
+                <span class="header-title">DAILY TIME BOX PLANNER</span>
+                <div class="theme-selector">
+                    <div class="theme-btn default active" onclick="setTheme('default')" title="기본"></div>
+                    <div class="theme-btn rose" onclick="setTheme('rose')" title="로즈"></div>
+                    <div class="theme-btn mint" onclick="setTheme('mint')" title="민트"></div>
+                    <div class="theme-btn night" onclick="setTheme('night')" title="나이트"></div>
+                </div>
+            </div>
+            <div class="font-controls">
+                <span>UI</span>
+                <button class="font-btn" onclick="changeFontSize(-1)">−</button>
+                <span id="fontSizeDisplay">16px</span>
+                <button class="font-btn" onclick="changeFontSize(1)">+</button>
+                <span style="margin-left: 10px;">계획</span>
+                <button class="font-btn" onclick="changeSlotFontSize(-1)">−</button>
+                <span id="slotFontSizeDisplay">14px</span>
+                <button class="font-btn" onclick="changeSlotFontSize(1)">+</button>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="left-column">
+                <div class="todo-list">
+                    <div class="section-title">TO DO LIST</div>
+                    <div id="todoContainer"></div>
+                </div>
+                
+                <div class="brain-dump">
+                    <div class="section-title">BRAIN DUMP</div>
+                    <textarea class="brain-dump-box" id="brainDump" placeholder="자유롭게 적어보세요..."></textarea>
+                </div>
+
+                <!-- 일론 미니 타임플랜 -->
+                <div class="elon-mini-plan" id="elonMiniPlan">
+                    <div class="elon-mini-header">
+                        <span>🔥 일론 머스크 타임플랜</span>
+                        <span>주 108시간</span>
+                    </div>
+                    <div class="elon-mini-grid" id="elonMiniGrid"></div>
+                    <div class="elon-mini-footer">📊 작업 15.5h/일</div>
+                </div>
+            </div>
+            
+            <div class="right-column">
+                <div class="date-section">
+                    <div class="date-inputs">
+                        <span class="date-label">DATE</span>
+                        <input type="text" class="date-input year" id="yearInput" placeholder="YYYY" maxlength="4">
+                        <input type="text" class="date-input month" id="monthInput" placeholder="MM" maxlength="2">
+                        <input type="text" class="date-input day" id="dayInput" placeholder="DD" maxlength="2">
+                    </div>
+                    <div class="week-days">
+                        <div class="week-day sunday" data-day="0">S</div>
+                        <div class="week-day" data-day="1">M</div>
+                        <div class="week-day" data-day="2">T</div>
+                        <div class="week-day" data-day="3">W</div>
+                        <div class="week-day" data-day="4">T</div>
+                        <div class="week-day" data-day="5">F</div>
+                        <div class="week-day" data-day="6">S</div>
+                    </div>
+                </div>
+                
+                <div class="time-plan">
+                    <div class="time-plan-header">
+                        <div class="time-header-label">TIME PLAN</div>
+                        <div class="merge-controls">
+                            <span>병합:</span>
+                            <button class="merge-btn" data-slots="2" onclick="setMergeMode(2)">1시간</button>
+                            <button class="merge-btn" data-slots="4" onclick="setMergeMode(4)">2시간</button>
+                            <button class="merge-btn" data-slots="6" onclick="setMergeMode(6)">3시간</button>
+                            <span class="drag-hint">✦ 드래그=병합</span>
+                        </div>
+                    </div>
+                    
+                    <div class="time-header">
+                        <div></div>
+                        <div class="minute-markers">
+                            <span class="marker-30">30</span>
+                            <span class="marker-00">00</span>
+                        </div>
+                    </div>
+                    
+                    <div class="time-grid" id="timeGrid">
+                        <div class="current-time-line" id="currentTimeLine" style="display: none;">
+                            <span class="current-time-label" id="currentTimeLabel"></span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="instructions">
+                    <strong>💡 사용법:</strong> 빈 칸을 <strong>드래그</strong>하여 병합, <strong>더블클릭</strong>하여 입력, <strong>우클릭</strong>으로 색상/병합 해제
+                </div>
+                
+                <div class="color-legend">
+                    <div class="legend-title">색상 (우클릭으로 선택)</div>
+                    <div class="legend-items">
+                        <div class="legend-item"><div class="legend-color" style="background: var(--accent-mint);"></div>민트</div>
+                        <div class="legend-item"><div class="legend-color" style="background: var(--accent-lavender);"></div>라벤더</div>
+                        <div class="legend-item"><div class="legend-color" style="background: var(--accent-peach);"></div>피치</div>
+                        <div class="legend-item"><div class="legend-color" style="background: var(--accent-sky);"></div>스카이</div>
+                        <div class="legend-item"><div class="legend-color" style="background: var(--accent-rose);"></div>로즈</div>
+                        <div class="legend-item"><div class="legend-color" style="background: var(--accent-coral);"></div>코랄</div>
+                        <div class="legend-item"><div class="legend-color" style="background: var(--accent-lemon);"></div>레몬</div>
+                        <div class="legend-item"><div class="legend-color" style="background: var(--accent-sage);"></div>세이지</div>
+                        <div class="legend-item"><div class="legend-color" style="background: var(--accent-ocean);"></div>오션</div>
+                        <div class="legend-item"><div class="legend-color" style="background: var(--accent-plum);"></div>플럼</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="floating-actions">
+        <button class="action-btn example" id="exampleBtn" onclick="toggleElonExample()">📋 일론 예시</button>
+        <button class="action-btn clear" onclick="clearAll()">초기화</button>
+        <button class="action-btn save" onclick="saveData()">저장</button>
+    </div>
+    
+    <div class="toast" id="toast"></div>
+    
+    <div class="notification-badge" id="notificationBadge">
+        <span id="notificationText"></span>
+    </div>
+    
+    <div class="context-menu" id="contextMenu">
+        <div class="context-menu-item" onclick="unmergeSlot()">🔓 병합 해제</div>
+        <div class="context-menu-divider"></div>
+        <div style="padding: 4px 16px; font-size: 11px; color: var(--text-gray);">색상 변경</div>
+        <div class="color-options">
+            <div class="color-option" style="background: var(--accent-mint);" onclick="changeSlotColor(1)"></div>
+            <div class="color-option" style="background: var(--accent-lavender);" onclick="changeSlotColor(2)"></div>
+            <div class="color-option" style="background: var(--accent-peach);" onclick="changeSlotColor(3)"></div>
+            <div class="color-option" style="background: var(--accent-sky);" onclick="changeSlotColor(4)"></div>
+            <div class="color-option" style="background: var(--accent-rose);" onclick="changeSlotColor(5)"></div>
+            <div class="color-option" style="background: var(--accent-coral);" onclick="changeSlotColor(6)"></div>
+            <div class="color-option" style="background: var(--accent-lemon);" onclick="changeSlotColor(7)"></div>
+            <div class="color-option" style="background: var(--accent-sage);" onclick="changeSlotColor(8)"></div>
+            <div class="color-option" style="background: var(--accent-ocean);" onclick="changeSlotColor(9)"></div>
+            <div class="color-option" style="background: var(--accent-plum);" onclick="changeSlotColor(10)"></div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let slotData = {};
+        let mergeMode = 0;
+        let contextMenuSlot = null;
+        let isDragging = false;
+        let dragStartSlot = null;
+        let dragEndSlot = null;
+        let selectedSlots = [];
+        let elonExampleActive = false;
+        let savedUserData = null;
+
+        // 일론 머스크 스케줄 데이터 (30분 단위 = 2슬롯/시간) - 전체 칸 색칠
+        const elonSchedule = [
+            // 1시-7시: 수면 (12슬롯)
+            { startHour: 1, startSlot: 0, slots: 12, text: '💤 수면 (6시간)', color: 9 },
+            // 7시-7시30: 기상+샤워+커피 (1슬롯)
+            { startHour: 7, startSlot: 0, slots: 1, text: '🚿 기상+샤워+커피', color: 4 },
+            // 7시30-8시: 아침 (1슬롯)
+            { startHour: 7, startSlot: 1, slots: 1, text: '🍳 아침 steak&eggs', color: 3 },
+            // 8시-10시30: Tesla Deep Work #1 (5슬롯)
+            { startHour: 8, startSlot: 0, slots: 5, text: '🚗 Tesla Deep Work #1', color: 5 },
+            // 10시30-11시: 런치 (1슬롯)
+            { startHour: 10, startSlot: 1, slots: 1, text: '🍽️ 런치', color: 3 },
+            // 11시-14시: Tesla 생산/운영 (6슬롯)
+            { startHour: 11, startSlot: 0, slots: 6, text: '🚗 Tesla 생산/운영', color: 5 },
+            // 14시-16시: Tesla+FSD 이동 (4슬롯)
+            { startHour: 14, startSlot: 0, slots: 4, text: '🚗 Tesla+FSD 이동', color: 7 },
+            // 16시-16시30: 저녁 빠르게 (1슬롯)
+            { startHour: 16, startSlot: 0, slots: 1, text: '🥩 저녁 빠르게', color: 3 },
+            // 16시30-18시: 가족 (3슬롯)
+            { startHour: 16, startSlot: 1, slots: 3, text: '👨‍👧‍👦 가족/아이들', color: 1 },
+            // 18시-20시: X/xAI/DOGE (4슬롯)
+            { startHour: 18, startSlot: 0, slots: 4, text: '🐦 X/xAI/DOGE', color: 6 },
+            // 20시-22시: Deep Work #2 (4슬롯)
+            { startHour: 20, startSlot: 0, slots: 4, text: '🔥 Deep Work #2', color: 2 },
+            // 22시-24시: X 코드리뷰 (4슬롯)
+            { startHour: 22, startSlot: 0, slots: 4, text: '💻 X 코드리뷰', color: 10 },
+            // 24시-1시: wind down (2슬롯)
+            { startHour: 24, startSlot: 0, slots: 2, text: '🌙 wind down→수면', color: 9 }
+        ];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            initTodoList();
+            initTimeGrid();
+            initElonMiniGrid();
+            setTodayDate();
+            loadData();
+            initDragSelection();
+            initBrainDump();
+            
+            document.addEventListener('click', function(e) {
+                if (!e.target.closest('.context-menu')) {
+                    document.getElementById('contextMenu').classList.remove('show');
+                }
+            });
+        });
+
+        // Theme
+        function setTheme(theme) {
+            document.body.className = `theme-${theme}`;
+            document.querySelectorAll('.theme-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelector(`.theme-btn.${theme}`).classList.add('active');
+            localStorage.setItem('timeboxTheme', theme);
+        }
+
+        // Font Size
+        function changeFontSize(delta) {
+            let currentSize = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--font-size-base'));
+            let newSize = Math.min(40, Math.max(12, currentSize + delta));
+            document.documentElement.style.setProperty('--font-size-base', newSize + 'px');
+            document.getElementById('fontSizeDisplay').textContent = newSize + 'px';
+        }
+
+        // 계획표 글자 크기 조절
+        function changeSlotFontSize(delta) {
+            let currentSize = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--font-size-slot'));
+            let newSize = Math.min(40, Math.max(10, currentSize + delta));
+            document.documentElement.style.setProperty('--font-size-slot', newSize + 'px');
+            document.getElementById('slotFontSizeDisplay').textContent = newSize + 'px';
+        }
+
+        // TO DO List
+        function initTodoList() {
+            const container = document.getElementById('todoContainer');
+            for (let i = 0; i < 8; i++) {
+                const item = document.createElement('div');
+                item.className = 'todo-item';
+                item.innerHTML = `
+                    <div class="todo-checkbox" onclick="toggleTodo(this)"></div>
+                    <input type="text" class="todo-input" placeholder="할 일을 입력하세요" oninput="handleTodoInput(this)">
+                `;
+                container.appendChild(item);
+            }
+        }
+
+        function toggleTodo(checkbox) {
+            checkbox.classList.toggle('checked');
+            checkbox.closest('.todo-item').classList.toggle('completed');
+        }
+
+        function handleTodoInput(input) {
+            const item = input.closest('.todo-item');
+            if (input.value.trim()) {
+                item.classList.add('filled');
+            } else {
+                item.classList.remove('filled');
+            }
+        }
+
+        // Brain Dump
+        function initBrainDump() {
+            const brainDump = document.getElementById('brainDump');
+            brainDump.addEventListener('input', function() {
+                this.classList.toggle('filled', this.value.trim() !== '');
+            });
+        }
+
+        // Date
+        function setTodayDate() {
+            const today = new Date();
+            document.getElementById('yearInput').value = today.getFullYear();
+            document.getElementById('monthInput').value = String(today.getMonth() + 1).padStart(2, '0');
+            document.getElementById('dayInput').value = String(today.getDate()).padStart(2, '0');
+            
+            document.querySelectorAll('.week-day').forEach(day => {
+                day.classList.toggle('active', parseInt(day.dataset.day) === today.getDay());
+            });
+            
+            document.querySelectorAll('.date-input').forEach(input => input.classList.add('filled'));
+        }
+
+        // Time Grid (30분 단위 = 2슬롯/시간)
+        function initTimeGrid() {
+            const grid = document.getElementById('timeGrid');
+            
+            for (let hour = 1; hour <= 24; hour++) {
+                const row = document.createElement('div');
+                row.className = 'time-row';
+                row.dataset.hour = hour;
+                
+                const hourLabel = document.createElement('div');
+                hourLabel.className = 'hour-label';
+                hourLabel.textContent = hour;
+                
+                const slots = document.createElement('div');
+                slots.className = 'time-slots';
+                
+                // 30분 단위 = 2슬롯
+                for (let slot = 0; slot < 2; slot++) {
+                    const slotId = `${hour}-${slot}`;
+                    const slotDiv = document.createElement('div');
+                    slotDiv.className = 'time-slot';
+                    slotDiv.dataset.slotId = slotId;
+                    slotDiv.dataset.hour = hour;
+                    slotDiv.dataset.slot = slot;
+                    
+                    const dragOverlay = document.createElement('div');
+                    dragOverlay.className = 'drag-overlay';
+                    
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.className = 'time-slot-input';
+                    input.title = `${hour}:${slot === 0 ? '00' : '30'}`;
+                    input.addEventListener('input', function() { handleTimeSlotInput(this); });
+                    
+                    slotDiv.appendChild(dragOverlay);
+                    slotDiv.appendChild(input);
+                    slotDiv.addEventListener('contextmenu', function(e) { showContextMenu(e, slotDiv); });
+                    
+                    slots.appendChild(slotDiv);
+                }
+                
+                row.appendChild(hourLabel);
+                row.appendChild(slots);
+                grid.appendChild(row);
+            }
+        }
+
+        function handleTimeSlotInput(input) {
+            const slot = input.closest('.time-slot');
+            const slotId = slot.dataset.slotId;
+            
+            if (input.value.trim()) {
+                slot.classList.add('filled');
+                if (!slot.classList.contains('color-1') && !slot.classList.contains('color-2') && 
+                    !slot.classList.contains('color-3') && !slot.classList.contains('color-4') &&
+                    !slot.classList.contains('color-5') && !slot.classList.contains('color-6') &&
+                    !slot.classList.contains('color-7') && !slot.classList.contains('color-8') &&
+                    !slot.classList.contains('color-9') && !slot.classList.contains('color-10')) {
+                    slot.classList.add('color-1');
+                }
+                slotData[slotId] = slotData[slotId] || {};
+                slotData[slotId].text = input.value;
+                slotData[slotId].color = slotData[slotId].color || 1;
+            } else {
+                if (!slot.classList.contains('merged')) {
+                    slot.classList.remove('filled');
+                    for (let i = 1; i <= 10; i++) slot.classList.remove(`color-${i}`);
+                }
+                if (slotData[slotId]) slotData[slotId].text = '';
+            }
+            
+            const overlay = slot.querySelector('.drag-overlay');
+            if (overlay) overlay.style.display = input.value.trim() || slot.classList.contains('merged') ? 'none' : '';
+        }
+
+        // 일론 미니 그리드 초기화
+        function initElonMiniGrid() {
+            const grid = document.getElementById('elonMiniGrid');
+            grid.innerHTML = '';
+            
+            // 색상 맵
+            const colorMap = {
+                1: 'var(--accent-mint)',
+                2: 'var(--accent-lavender)',
+                3: 'var(--accent-peach)',
+                4: 'var(--accent-sky)',
+                5: 'var(--accent-rose)',
+                6: 'var(--accent-coral)',
+                7: 'var(--accent-lemon)',
+                8: 'var(--accent-sage)',
+                9: 'var(--accent-ocean)',
+                10: 'var(--accent-plum)'
+            };
+            
+            // 슬롯 데이터 생성 (1시-24시, 2슬롯/시간)
+            let miniSlots = {};
+            elonSchedule.forEach(item => {
+                let h = item.startHour;
+                let s = item.startSlot;
+                for (let i = 0; i < item.slots; i++) {
+                    const key = `${h}-${s}`;
+                    miniSlots[key] = { text: i === 0 ? item.text : '', color: item.color, isStart: i === 0 };
+                    s++;
+                    if (s >= 2) { s = 0; h++; }
+                }
+            });
+            
+            for (let hour = 1; hour <= 24; hour++) {
+                const row = document.createElement('div');
+                row.className = 'elon-mini-row';
+                
+                const hourDiv = document.createElement('div');
+                hourDiv.className = 'elon-mini-hour';
+                hourDiv.textContent = hour;
+                
+                const slotsDiv = document.createElement('div');
+                slotsDiv.className = 'elon-mini-slots';
+                
+                for (let slot = 0; slot < 2; slot++) {
+                    const key = `${hour}-${slot}`;
+                    const slotDiv = document.createElement('div');
+                    slotDiv.className = 'elon-mini-slot';
+                    
+                    if (miniSlots[key]) {
+                        slotDiv.style.background = colorMap[miniSlots[key].color];
+                        if (miniSlots[key].isStart) {
+                            slotDiv.textContent = miniSlots[key].text;
+                        }
+                    }
+                    
+                    slotsDiv.appendChild(slotDiv);
+                }
+                
+                row.appendChild(hourDiv);
+                row.appendChild(slotsDiv);
+                grid.appendChild(row);
+            }
+        }
+
+        // Drag Selection
+        function initDragSelection() {
+            document.querySelectorAll('.drag-overlay').forEach(overlay => {
+                overlay.addEventListener('mousedown', handleDragStart);
+                overlay.addEventListener('touchstart', handleTouchStart, { passive: false });
+            });
+            
+            document.addEventListener('mousemove', handleDragMove);
+            document.addEventListener('mouseup', handleDragEnd);
+            document.addEventListener('touchmove', handleTouchMove, { passive: false });
+            document.addEventListener('touchend', handleTouchEnd);
+            
+            document.querySelectorAll('.drag-overlay').forEach(overlay => {
+                overlay.addEventListener('dblclick', handleDoubleClick);
+            });
+        }
+
+        function handleDragStart(e) {
+            const slot = e.target.closest('.time-slot');
+            if (slot.classList.contains('filled') || slot.classList.contains('hidden')) return;
+            
+            isDragging = true;
+            dragStartSlot = slot;
+            dragEndSlot = slot;
+            updateSelection();
+        }
+
+        function handleDragMove(e) {
+            if (!isDragging) return;
+            
+            const element = document.elementFromPoint(e.clientX, e.clientY);
+            const slot = element?.closest('.time-slot');
+            
+            if (slot && !slot.classList.contains('hidden')) {
+                dragEndSlot = slot;
+                updateSelection();
+            }
+        }
+
+        function handleDragEnd(e) {
+            if (!isDragging) return;
+            isDragging = false;
+            
+            if (selectedSlots.length > 1) {
+                mergeDraggedSlots();
+            }
+            
+            document.querySelectorAll('.time-slot.selecting').forEach(s => s.classList.remove('selecting'));
+            selectedSlots = [];
+            dragStartSlot = null;
+            dragEndSlot = null;
+        }
+
+        function handleTouchStart(e) {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const fakeEvent = { target: e.target, clientX: touch.clientX, clientY: touch.clientY };
+            handleDragStart(fakeEvent);
+        }
+
+        function handleTouchMove(e) {
+            if (!isDragging) return;
+            e.preventDefault();
+            const touch = e.touches[0];
+            const fakeEvent = { clientX: touch.clientX, clientY: touch.clientY };
+            handleDragMove(fakeEvent);
+        }
+
+        function handleTouchEnd(e) {
+            handleDragEnd(e);
+        }
+
+        function handleDoubleClick(e) {
+            const slot = e.target.closest('.time-slot');
+            const overlay = slot.querySelector('.drag-overlay');
+            const input = slot.querySelector('.time-slot-input');
+            
+            if (overlay) overlay.style.display = 'none';
+            input.focus();
+            
+            input.addEventListener('blur', function onBlur() {
+                if (!slot.classList.contains('filled') && !slot.classList.contains('merged')) {
+                    if (overlay) overlay.style.display = '';
+                }
+                input.removeEventListener('blur', onBlur);
+            });
+        }
+
+        function updateSelection() {
+            document.querySelectorAll('.time-slot.selecting').forEach(s => s.classList.remove('selecting'));
+            selectedSlots = [];
+            
+            if (!dragStartSlot || !dragEndSlot) return;
+            
+            const startHour = parseInt(dragStartSlot.dataset.hour);
+            const startSlot = parseInt(dragStartSlot.dataset.slot);
+            const endHour = parseInt(dragEndSlot.dataset.hour);
+            const endSlot = parseInt(dragEndSlot.dataset.slot);
+            
+            const startPos = startHour * 2 + startSlot;
+            const endPos = endHour * 2 + endSlot;
+            
+            const minPos = Math.min(startPos, endPos);
+            const maxPos = Math.max(startPos, endPos);
+            
+            for (let pos = minPos; pos <= maxPos; pos++) {
+                const h = Math.floor(pos / 2);
+                const s = pos % 2;
+                const slot = document.querySelector(`[data-slot-id="${h}-${s}"]`);
+                if (slot && !slot.classList.contains('hidden') && !slot.classList.contains('filled')) {
+                    slot.classList.add('selecting');
+                    selectedSlots.push(slot);
+                }
+            }
+        }
+
+        function mergeDraggedSlots() {
+            if (selectedSlots.length < 2) return;
+            
+            selectedSlots.sort((a, b) => {
+                const posA = parseInt(a.dataset.hour) * 2 + parseInt(a.dataset.slot);
+                const posB = parseInt(b.dataset.hour) * 2 + parseInt(b.dataset.slot);
+                return posA - posB;
+            });
+            
+            mergeSlots(selectedSlots[0], selectedSlots.length);
+        }
+
+        // Merge Slots
+        function setMergeMode(slots) {
+            if (mergeMode === slots) {
+                mergeMode = 0;
+                document.querySelectorAll('.merge-btn').forEach(btn => btn.classList.remove('active'));
+            } else {
+                mergeMode = slots;
+                document.querySelectorAll('.merge-btn').forEach(btn => {
+                    btn.classList.toggle('active', parseInt(btn.dataset.slots) === slots);
+                });
+            }
+        }
+
+        function mergeSlots(startSlot, count) {
+            const hour = parseInt(startSlot.dataset.hour);
+            const slot = parseInt(startSlot.dataset.slot);
+            
+            let canMerge = true;
+            let slotsToMerge = [];
+            let currentHour = hour;
+            let currentSlot = slot;
+            
+            for (let i = 0; i < count; i++) {
+                const targetId = `${currentHour}-${currentSlot}`;
+                const targetSlot = document.querySelector(`[data-slot-id="${targetId}"]`);
+                
+                if (!targetSlot || targetSlot.classList.contains('hidden') || targetSlot.classList.contains('filled')) {
+                    canMerge = false;
+                    break;
+                }
+                
+                slotsToMerge.push(targetSlot);
+                currentSlot++;
+                if (currentSlot >= 2) { currentSlot = 0; currentHour++; }
+            }
+            
+            if (!canMerge || slotsToMerge.length < count) {
+                showToast('병합할 수 없습니다');
+                return;
+            }
+            
+            const firstSlot = slotsToMerge[0];
+            const firstSlotId = firstSlot.dataset.slotId;
+            const defaultColor = 1;
+            
+            slotData[firstSlotId] = { text: '', color: defaultColor, mergeCount: count, mergedSlots: [] };
+            
+            // 몇 개의 행에 걸치는지 계산
+            const startPos = hour * 2 + slot;
+            const endPos = startPos + count - 1;
+            const startRowHour = hour;
+            const endRowHour = Math.floor(endPos / 2);
+            const rowSpan = endRowHour - startRowHour + 1;
+            
+            // 첫 번째 슬롯을 여러 행에 걸치도록 설정
+            if (rowSpan > 1) {
+                firstSlot.classList.add('merged', 'merge-start', 'merge-end', 'filled', `color-${defaultColor}`, 'multi-row');
+                firstSlot.style.height = `${rowSpan * 42}px`; // 행 높이 * 행 수
+                firstSlot.style.top = '0';
+                firstSlot.style.flex = '';
+            } else {
+                firstSlot.style.flex = count;
+                firstSlot.classList.add('merged', 'merge-start', 'merge-end', 'filled', `color-${defaultColor}`);
+            }
+            
+            firstSlot.style.borderRight = 'none';
+            
+            const input = firstSlot.querySelector('.time-slot-input');
+            const overlay = firstSlot.querySelector('.drag-overlay');
+            if (overlay) overlay.style.display = 'none';
+            
+            // 영향받는 시간대 행들의 가로선 제거
+            for (let h = startRowHour; h < endRowHour; h++) {
+                const row = document.querySelector(`.time-row[data-hour="${h}"]`);
+                if (row) {
+                    row.classList.add('merged-row');
+                }
+            }
+            
+            // 나머지 슬롯 숨기기
+            for (let i = 1; i < slotsToMerge.length; i++) {
+                slotsToMerge[i].classList.add('hidden');
+                const hiddenId = slotsToMerge[i].dataset.slotId;
+                slotData[hiddenId] = { hidden: true, parentSlot: firstSlotId };
+                slotData[firstSlotId].mergedSlots.push(hiddenId);
+            }
+            
+            const minutes = count * 30;
+            const hours = Math.floor(minutes / 60);
+            const mins = minutes % 60;
+            const durationText = hours > 0 ? (mins > 0 ? `${hours}시간 ${mins}분` : `${hours}시간`) : `${mins}분`;
+            input.title = `${hour}:${slot === 0 ? '00' : '30'} (${durationText})`;
+            input.focus();
+            
+            showToast(`${durationText} 블록 생성`);
+            
+            mergeMode = 0;
+            document.querySelectorAll('.merge-btn').forEach(btn => btn.classList.remove('active'));
+        }
+
+        // Context Menu
+        function showContextMenu(e, slot) {
+            e.preventDefault();
+            contextMenuSlot = slot;
+            
+            const menu = document.getElementById('contextMenu');
+            menu.style.left = e.pageX + 'px';
+            menu.style.top = e.pageY + 'px';
+            menu.classList.add('show');
+        }
+
+        function changeSlotColor(color) {
+            if (!contextMenuSlot) return;
+            
+            for (let i = 1; i <= 10; i++) {
+                contextMenuSlot.classList.remove(`color-${i}`);
+            }
+            contextMenuSlot.classList.add(`color-${color}`);
+            
+            const slotId = contextMenuSlot.dataset.slotId;
+            slotData[slotId] = slotData[slotId] || {};
+            slotData[slotId].color = color;
+            
+            document.getElementById('contextMenu').classList.remove('show');
+        }
+
+        function unmergeSlot() {
+            if (!contextMenuSlot) return;
+            
+            const slotId = contextMenuSlot.dataset.slotId;
+            const data = slotData[slotId];
+            
+            if (data && data.mergedSlots) {
+                // 영향받았던 행들의 가로선 복원
+                const hour = parseInt(contextMenuSlot.dataset.hour);
+                const slot = parseInt(contextMenuSlot.dataset.slot);
+                const count = data.mergeCount;
+                const startPos = hour * 2 + slot;
+                const endPos = startPos + count - 1;
+                const startHour = hour;
+                const endHour = Math.floor(endPos / 2);
+                
+                for (let h = startHour; h < endHour; h++) {
+                    const row = document.querySelector(`.time-row[data-hour="${h}"]`);
+                    if (row) {
+                        row.classList.remove('merged-row');
+                    }
+                }
+                
+                data.mergedSlots.forEach(id => {
+                    const slot = document.querySelector(`[data-slot-id="${id}"]`);
+                    if (slot) {
+                        slot.classList.remove('hidden');
+                        delete slotData[id];
+                    }
+                });
+            }
+            
+            contextMenuSlot.style.flex = '';
+            contextMenuSlot.style.borderRight = '';
+            contextMenuSlot.style.height = '';
+            contextMenuSlot.style.top = '';
+            contextMenuSlot.style.position = '';
+            contextMenuSlot.classList.remove('merged', 'merge-start', 'merge-end', 'filled', 'multi-row');
+            for (let i = 1; i <= 10; i++) contextMenuSlot.classList.remove(`color-${i}`);
+            
+            const input = contextMenuSlot.querySelector('.time-slot-input');
+            if (input) input.value = '';
+            
+            const overlay = contextMenuSlot.querySelector('.drag-overlay');
+            if (overlay) overlay.style.display = '';
+            
+            if (slotData[slotId]) {
+                delete slotData[slotId].mergeCount;
+                delete slotData[slotId].mergedSlots;
+            }
+            
+            document.getElementById('contextMenu').classList.remove('show');
+            showToast('병합 해제됨');
+        }
+
+        // 일론 예시 토글
+        function toggleElonExample() {
+            const btn = document.getElementById('exampleBtn');
+            
+            if (elonExampleActive) {
+                // 예시 끄기 - 원래 데이터 복원
+                clearTimeGrid();
+                if (savedUserData) {
+                    restoreUserData(savedUserData);
+                }
+                elonExampleActive = false;
+                btn.textContent = '📋 일론 예시';
+                btn.classList.remove('active');
+                showToast('예시 해제됨');
+            } else {
+                // 현재 데이터 저장 후 예시 적용
+                savedUserData = saveCurrentState();
+                applyElonSchedule();
+                elonExampleActive = true;
+                btn.textContent = '✕ 예시 끄기';
+                btn.classList.add('active');
+                showToast('일론 머스크 스케줄 적용! (주 108시간)');
+            }
+        }
+
+        function saveCurrentState() {
+            return JSON.parse(JSON.stringify(slotData));
+        }
+
+        function clearTimeGrid() {
+            slotData = {};
+            document.querySelectorAll('.time-slot').forEach(slot => {
+                slot.classList.remove('filled', 'merged', 'merge-start', 'merge-end', 'hidden', 'multi-row');
+                for (let i = 1; i <= 10; i++) slot.classList.remove(`color-${i}`);
+                slot.style.flex = '';
+                slot.style.borderRight = '';
+                slot.style.animation = '';
+                slot.style.height = '';
+                slot.style.top = '';
+                slot.style.position = '';
+                const input = slot.querySelector('.time-slot-input');
+                if (input) input.value = '';
+                const overlay = slot.querySelector('.drag-overlay');
+                if (overlay) overlay.style.display = '';
+            });
+            // 모든 행의 가로선 복원
+            document.querySelectorAll('.time-row').forEach(row => {
+                row.classList.remove('merged-row');
+            });
+        }
+
+        function applyElonSchedule() {
+            clearTimeGrid();
+            
+            elonSchedule.forEach((item, idx) => {
+                setTimeout(() => {
+                    applyScheduleItem(item);
+                }, idx * 30);
+            });
+        }
+
+        function applyScheduleItem(item) {
+            const slotId = `${item.startHour}-${item.startSlot}`;
+            const slot = document.querySelector(`[data-slot-id="${slotId}"]`);
+            
+            if (!slot) return;
+            
+            if (item.slots > 1) {
+                slotData[slotId] = { text: item.text, color: item.color, mergeCount: item.slots, mergedSlots: [] };
+                
+                // 몇 개의 행에 걸치는지 계산
+                const startPos = item.startHour * 2 + item.startSlot;
+                const endPos = startPos + item.slots - 1;
+                const startRowHour = item.startHour;
+                const endRowHour = Math.floor(endPos / 2);
+                const rowSpan = endRowHour - startRowHour + 1;
+                
+                // 슬롯 스타일 설정
+                if (rowSpan > 1) {
+                    slot.classList.add('merged', 'merge-start', 'merge-end', 'filled', `color-${item.color}`, 'multi-row');
+                    slot.style.height = `${rowSpan * 42}px`;
+                    slot.style.top = '0';
+                    slot.style.flex = '';
+                } else {
+                    slot.style.flex = item.slots;
+                    slot.classList.add('merged', 'merge-start', 'merge-end', 'filled', `color-${item.color}`);
+                }
+                
+                slot.style.animation = 'slotFadeIn 0.3s ease forwards';
+                slot.style.borderRight = 'none';
+                
+                const input = slot.querySelector('.time-slot-input');
+                if (input) input.value = item.text;
+                
+                const overlay = slot.querySelector('.drag-overlay');
+                if (overlay) overlay.style.display = 'none';
+                
+                // 영향받는 시간대 행들의 가로선 제거
+                for (let h = startRowHour; h < endRowHour; h++) {
+                    const row = document.querySelector(`.time-row[data-hour="${h}"]`);
+                    if (row) {
+                        row.classList.add('merged-row');
+                    }
+                }
+                
+                let currentHour = item.startHour;
+                let currentSlot = item.startSlot + 1;
+                
+                for (let i = 1; i < item.slots; i++) {
+                    if (currentSlot >= 2) { currentSlot = 0; currentHour++; }
+                    const hideId = `${currentHour}-${currentSlot}`;
+                    const hideSlot = document.querySelector(`[data-slot-id="${hideId}"]`);
+                    if (hideSlot) {
+                        hideSlot.classList.add('hidden');
+                        slotData[hideId] = { hidden: true, parentSlot: slotId };
+                        slotData[slotId].mergedSlots.push(hideId);
+                    }
+                    currentSlot++;
+                }
+            } else {
+                slotData[slotId] = { text: item.text, color: item.color };
+                slot.classList.add('filled', `color-${item.color}`);
+                slot.style.animation = 'slotFadeIn 0.3s ease forwards';
+                
+                const input = slot.querySelector('.time-slot-input');
+                if (input) input.value = item.text;
+                
+                const overlay = slot.querySelector('.drag-overlay');
+                if (overlay) overlay.style.display = 'none';
+            }
+        }
+
+        function restoreUserData(data) {
+            // 저장된 데이터 복원 로직 (간단 버전)
+            Object.entries(data).forEach(([slotId, info]) => {
+                if (info.hidden) return;
+                
+                const slot = document.querySelector(`[data-slot-id="${slotId}"]`);
+                if (!slot) return;
+                
+                if (info.text) {
+                    slot.classList.add('filled', `color-${info.color || 1}`);
+                    const input = slot.querySelector('.time-slot-input');
+                    if (input) input.value = info.text;
+                }
+                
+                if (info.mergeCount) {
+                    slot.style.flex = info.mergeCount;
+                    slot.classList.add('merged', 'merge-start', 'merge-end');
+                    
+                    if (info.mergedSlots) {
+                        info.mergedSlots.forEach(hideId => {
+                            const hideSlot = document.querySelector(`[data-slot-id="${hideId}"]`);
+                            if (hideSlot) hideSlot.classList.add('hidden');
+                        });
+                    }
+                }
+            });
+            
+            slotData = data;
+        }
+
+        // Save/Load
+        function saveData() {
+            const data = {
+                slots: slotData,
+                todos: [],
+                brainDump: document.getElementById('brainDump').value,
+                date: {
+                    year: document.getElementById('yearInput').value,
+                    month: document.getElementById('monthInput').value,
+                    day: document.getElementById('dayInput').value
+                }
+            };
+            
+            document.querySelectorAll('.todo-item').forEach(item => {
+                const input = item.querySelector('.todo-input');
+                const checkbox = item.querySelector('.todo-checkbox');
+                data.todos.push({
+                    text: input.value,
+                    checked: checkbox.classList.contains('checked')
+                });
+            });
+            
+            localStorage.setItem('timeboxPlanner', JSON.stringify(data));
+            showToast('저장되었습니다!');
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem('timeboxPlanner');
+            const theme = localStorage.getItem('timeboxTheme');
+            
+            if (theme) setTheme(theme);
+            
+            if (saved) {
+                try {
+                    const data = JSON.parse(saved);
+                    
+                    if (data.brainDump) {
+                        const brainDump = document.getElementById('brainDump');
+                        brainDump.value = data.brainDump;
+                        brainDump.classList.add('filled');
+                    }
+                    
+                    if (data.todos) {
+                        const todoItems = document.querySelectorAll('.todo-item');
+                        data.todos.forEach((todo, i) => {
+                            if (todoItems[i]) {
+                                const input = todoItems[i].querySelector('.todo-input');
+                                const checkbox = todoItems[i].querySelector('.todo-checkbox');
+                                input.value = todo.text;
+                                if (todo.text) todoItems[i].classList.add('filled');
+                                if (todo.checked) {
+                                    checkbox.classList.add('checked');
+                                    todoItems[i].classList.add('completed');
+                                }
+                            }
+                        });
+                    }
+                    
+                    if (data.slots) {
+                        Object.entries(data.slots).forEach(([slotId, info]) => {
+                            if (info.hidden) return;
+                            
+                            const slot = document.querySelector(`[data-slot-id="${slotId}"]`);
+                            if (!slot) return;
+                            
+                            if (info.text) {
+                                slot.classList.add('filled', `color-${info.color || 1}`);
+                                const input = slot.querySelector('.time-slot-input');
+                                if (input) input.value = info.text;
+                                
+                                const overlay = slot.querySelector('.drag-overlay');
+                                if (overlay) overlay.style.display = 'none';
+                            }
+                            
+                            if (info.mergeCount) {
+                                slot.style.flex = info.mergeCount;
+                                slot.classList.add('merged', 'merge-start', 'merge-end');
+                                
+                                if (info.mergedSlots) {
+                                    info.mergedSlots.forEach(hideId => {
+                                        const hideSlot = document.querySelector(`[data-slot-id="${hideId}"]`);
+                                        if (hideSlot) hideSlot.classList.add('hidden');
+                                    });
+                                }
+                            }
+                        });
+                        
+                        slotData = data.slots;
+                    }
+                } catch (e) {
+                    console.error('Load error:', e);
+                }
+            }
+        }
+
+        function clearAll() {
+            if (!confirm('모든 데이터를 초기화할까요?')) return;
+            
+            localStorage.removeItem('timeboxPlanner');
+            location.reload();
+        }
+
+        // Toast
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2000);
+        }
+
+        // 현재 시간 표시선 업데이트
+        function updateCurrentTimeLine() {
+            const now = new Date();
+            const currentHour = now.getHours();
+            const currentMinute = now.getMinutes();
+            
+            // 1시~24시 범위 확인 (0시는 24시로 표시)
+            const displayHour = currentHour === 0 ? 24 : currentHour;
+            
+            if (displayHour < 1 || displayHour > 24) return;
+            
+            const timeLine = document.getElementById('currentTimeLine');
+            const timeLabel = document.getElementById('currentTimeLabel');
+            const timeGrid = document.getElementById('timeGrid');
+            
+            // 각 행의 높이 계산
+            const rowHeight = 42; // var(--slot-height)
+            const minuteOffset = (currentMinute / 60) * rowHeight;
+            const topPosition = (displayHour - 1) * rowHeight + minuteOffset;
+            
+            timeLine.style.display = 'block';
+            timeLine.style.top = topPosition + 'px';
+            timeLabel.textContent = `${currentHour.toString().padStart(2, '0')}:${currentMinute.toString().padStart(2, '0')}`;
+        }
+
+        // 알림 권한 요청
+        function requestNotificationPermission() {
+            if ('Notification' in window && Notification.permission === 'default') {
+                Notification.requestPermission();
+            }
+        }
+
+        // 다음 일정 5분 전 알림 체크
+        let lastNotifiedSlot = null;
+        function checkUpcomingSchedule() {
+            const now = new Date();
+            const currentHour = now.getHours();
+            const currentMinute = now.getMinutes();
+            
+            // 5분 후 시간 계산
+            let checkHour = currentHour;
+            let checkMinute = currentMinute + 5;
+            if (checkMinute >= 60) {
+                checkMinute -= 60;
+                checkHour++;
+            }
+            if (checkHour >= 24) checkHour = 0;
+            
+            const displayHour = checkHour === 0 ? 24 : checkHour;
+            const slotIndex = checkMinute < 30 ? 0 : 1;
+            const slotId = `${displayHour}-${slotIndex}`;
+            
+            // 이미 알린 슬롯이면 스킵
+            if (lastNotifiedSlot === slotId) return;
+            
+            const data = slotData[slotId];
+            if (data && data.text && !data.hidden) {
+                lastNotifiedSlot = slotId;
+                
+                // 화면 알림 배지
+                const badge = document.getElementById('notificationBadge');
+                const text = document.getElementById('notificationText');
+                text.textContent = `🔔 5분 후: ${data.text}`;
+                badge.classList.add('show');
+                setTimeout(() => badge.classList.remove('show'), 5000);
+                
+                // 브라우저 알림
+                if ('Notification' in window && Notification.permission === 'granted') {
+                    new Notification('📋 다음 일정 알림', {
+                        body: `5분 후: ${data.text}`,
+                        icon: '📋',
+                        tag: 'schedule-reminder'
+                    });
+                }
+            }
+        }
+
+        // 1분마다 시간선 업데이트 및 알림 체크
+        setInterval(() => {
+            updateCurrentTimeLine();
+            checkUpcomingSchedule();
+        }, 60000);
+
+        // 초기 실행
+        setTimeout(() => {
+            updateCurrentTimeLine();
+            requestNotificationPermission();
+        }, 500);
+    </script>
+</body>
+</html>
